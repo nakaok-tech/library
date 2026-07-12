@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図書管理システム</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f5f5;
+    --surface: #fff;
+    --border: #e0e0e0;
+    --text: #212121;
+    --muted: #757575;
+    --hint: #bdbdbd;
+    --accent: #1a73e8;
+    --accent-dark: #1557b0;
+    --accent-light: #e8f0fe;
+    --success: #34a853;
+    --success-bg: #e6f4ea;
+    --warning: #f9ab00;
+    --warning-bg: #fef7e0;
+    --danger: #ea4335;
+    --danger-bg: #fce8e6;
+    --radius: 8px;
+    --radius-sm: 4px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.12);
+    --shadow-md: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Hiragino Sans','Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+
+  /* Header */
+  header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;height:52px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:200;box-shadow:0 1px 4px rgba(0,0,0,0.08)}
+  .logo{font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap;margin-right:4px}
+  .logo .material-icons{color:var(--accent);font-size:20px}
+
+  /* School selector */
+  .school-selector{position:relative}
+  .school-btn{display:flex;align-items:center;gap:5px;height:34px;padding:0 12px;border:1px solid var(--border);border-radius:20px;background:var(--surface);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;color:var(--text);transition:background .15s}
+  .school-btn:hover{background:var(--bg)}
+  .school-btn .material-icons{font-size:16px;color:var(--muted)}
+  .school-dropdown{position:absolute;top:calc(100% + 6px);left:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-md);min-width:160px;display:none;z-index:300}
+  .school-dropdown.open{display:block}
+  .school-option{padding:10px 16px;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .1s}
+  .school-option:hover{background:var(--bg)}
+  .school-option.active{color:var(--accent);font-weight:500}
+  .school-option .material-icons{font-size:15px}
+
+  /* Header actions */
+  .header-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
+  .btn{height:34px;padding:0 14px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);font-size:13px;font-family:inherit;font-weight:500;color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:background .15s;white-space:nowrap}
+  .btn:hover{background:#f5f5f5}
+  .btn .material-icons{font-size:16px}
+  .btn-accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn-accent:hover{background:var(--accent-dark)}
+  .btn-text{border-color:transparent;background:transparent}
+  .btn-text:hover{background:var(--bg)}
+  .btn-sm{height:30px;padding:0 10px;font-size:12px}
+  .btn-sm .material-icons{font-size:14px}
+  .btn-icon{width:32px;height:32px;padding:0;justify-content:center;border:none;background:transparent;border-radius:50%}
+  .btn-icon:hover{background:var(--bg)}
+  .btn-icon .material-icons{font-size:18px;color:var(--muted)}
+
+  /* Toolbar */
+  .toolbar{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .search-wrap{position:relative;flex:1;min-width:220px}
+  .search-wrap .material-icons{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--hint);font-size:18px;pointer-events:none}
+  .search-input{width:100%;height:36px;border:1px solid var(--border);border-radius:20px;padding:0 14px 0 36px;font-size:14px;font-family:inherit;background:var(--bg);outline:none;transition:border-color .15s,background .15s}
+  .search-input:focus{border-color:var(--accent);background:#fff}
+  .filter-input{height:36px;border:1px solid var(--border);border-radius:20px;padding:0 14px;font-size:13px;font-family:inherit;background:var(--bg);outline:none;min-width:120px}
+  .filter-input:focus{border-color:var(--accent);background:#fff}
+  .sort-select{height:36px;border:1px solid var(--border);border-radius:20px;padding:0 14px;font-size:13px;font-family:inherit;background:var(--bg);outline:none;cursor:pointer}
+  .count-label{font-size:13px;color:var(--muted);white-space:nowrap}
+
+  /* Loading */
+  .loading-bar{height:3px;background:var(--accent-light);position:relative;overflow:hidden;display:none}
+  .loading-bar.active{display:block}
+  .loading-bar::after{content:'';position:absolute;left:-40%;width:40%;height:100%;background:var(--accent);animation:loading 1s ease infinite}
+  @keyframes loading{to{left:140%}}
+
+  /* Grid */
+  .book-grid{padding:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:14px}
+  .book-card{background:var(--surface);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);cursor:pointer;transition:box-shadow .2s,transform .15s;display:flex;flex-direction:column}
+  .book-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px)}
+  .cover-wrap{position:relative;aspect-ratio:3/4;background:#f0f0f0;overflow:hidden;flex-shrink:0}
+  .cover-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+  .cover-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#e8eaed,#f1f3f4)}
+  .cover-placeholder .material-icons{font-size:40px;color:#bdbdbd}
+  .id-badge{position:absolute;bottom:6px;left:6px;background:rgba(0,0,0,.65);color:#fff;font-size:10px;font-weight:600;padding:2px 7px;border-radius:3px;letter-spacing:.02em}
+  
+  .book-info{padding:8px 10px 10px;flex:1;display:flex;flex-direction:column;gap:2px}
+  .book-title{font-size:13px;font-weight:500;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .book-author{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .book-date{font-size:11px;color:var(--hint);margin-top:3px}
+
+  /* Empty / error state */
+  .empty-state{grid-column:1/-1;text-align:center;padding:64px 20px;color:var(--muted)}
+  .empty-state .material-icons{font-size:48px;color:var(--hint);display:block;margin-bottom:12px}
+  .empty-state p{font-size:15px;margin-bottom:16px}
+
+  /* Modal */
+  .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;align-items:center;justify-content:center;padding:20px}
+  .overlay.open{display:flex}
+  .modal{background:var(--surface);border-radius:12px;width:100%;max-width:500px;box-shadow:0 8px 32px rgba(0,0,0,.2);max-height:90vh;overflow-y:auto}
+  .modal-lg{max-width:600px}
+  .modal-hd{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+  .modal-hd h2{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .modal-hd h2 .material-icons{font-size:18px;color:var(--accent)}
+  .modal-bd{padding:20px}
+  .modal-ft{padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+
+  /* ISBN input */
+  .isbn-wrap{position:relative;margin-bottom:6px}
+  .isbn-input{width:100%;height:50px;border:2px solid var(--border);border-radius:var(--radius);padding:0 44px 0 16px;font-size:18px;font-family:'Courier New',monospace;letter-spacing:.06em;outline:none;background:var(--bg);transition:border-color .15s}
+  .isbn-input:focus{border-color:var(--accent);background:#fff}
+  .isbn-icon{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--hint)}
+  .isbn-icon .material-icons{font-size:20px}
+  .isbn-hint{font-size:12px;color:var(--hint);margin-bottom:12px}
+
+  /* Book preview */
+  .preview-row{display:none;gap:12px;align-items:flex-start;background:var(--accent-light);border-radius:var(--radius);padding:12px;margin-bottom:12px}
+  .preview-row.visible{display:flex}
+  .preview-thumb{width:60px;height:82px;object-fit:cover;border-radius:4px;border:1px solid var(--border);flex-shrink:0}
+  .preview-ph{width:60px;height:82px;flex-shrink:0;background:#dbeafe;border-radius:4px;display:flex;align-items:center;justify-content:center}
+  .preview-ph .material-icons{font-size:22px;color:#93c5fd}
+  .preview-info h3{font-size:14px;font-weight:600;line-height:1.4;margin-bottom:3px}
+  .preview-info p{font-size:12px;color:var(--muted);line-height:1.6}
+  .preview-isbn{font-size:11px;background:#fff;border:1px solid var(--border);border-radius:99px;padding:2px 9px;display:inline-block;margin-top:5px;font-family:monospace}
+
+  /* Form */
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .frow.full{grid-template-columns:1fr}
+  .fg{display:flex;flex-direction:column;gap:3px}
+  .fg label{font-size:11px;font-weight:500;color:var(--muted)}
+  .fg input,.fg select{height:36px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 10px;font-size:14px;font-family:inherit;outline:none;background:var(--bg)}
+  .fg input:focus,.fg select:focus{border-color:var(--accent);background:#fff}
+  .copies-row{display:flex;align-items:center;gap:8px;margin-top:2px}
+  .copies-row label{font-size:13px;color:var(--muted)}
+  .copies-in{width:65px;height:34px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 8px;font-size:15px;text-align:center;font-family:inherit;outline:none}
+
+  /* Detail */
+  .detail-cover{width:86px;height:118px;object-fit:cover;border-radius:5px;border:1px solid var(--border);float:left;margin:0 16px 8px 0}
+  .detail-ph{width:86px;height:118px;background:#f0f0f0;border-radius:5px;display:flex;align-items:center;justify-content:center;float:left;margin:0 16px 8px 0}
+  .detail-ph .material-icons{font-size:30px;color:#bdbdbd}
+  .clearfix::after{content:'';display:table;clear:both}
+  .detail-title{font-size:16px;font-weight:600;line-height:1.4;margin-bottom:5px}
+  .detail-line{font-size:13px;color:var(--muted);line-height:1.8}
+  .id-chip{font-family:monospace;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:2px 7px;display:inline-block;margin-top:4px}
+  .status-badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:3px 10px;border-radius:99px;margin-top:8px}
+  .status-badge.in{background:var(--success-bg);color:var(--success)}
+  .status-badge.out{background:var(--warning-bg);color:var(--warning)}
+  .status-badge .material-icons{font-size:14px}
+
+  /* Inventory */
+  .inv-banner{background:#fff8e1;border-bottom:2px solid var(--warning);padding:8px 20px;display:none;align-items:center;gap:10px;font-size:13px;font-weight:500;color:#795548}
+  .inv-banner.active{display:flex}
+  .inv-banner .material-icons{color:var(--warning);font-size:18px}
+  .inv-progress{margin-left:auto;font-size:13px}
+  .book-card.inv-ok .cover-wrap::after{content:'done';font-family:'Material Icons';position:absolute;inset:0;background:rgba(52,168,83,.55);display:flex;align-items:center;justify-content:center;font-size:48px;color:#fff}
+  .book-card.inv-ng .cover-wrap{outline:3px solid var(--danger);outline-offset:-3px}
+  .inv-list{max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-top:10px}
+  .inv-item{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--radius-sm);font-size:13px;border:1px solid var(--border)}
+  .inv-item.ok{background:var(--success-bg);border-color:#a8d5b5}
+  .inv-item.ng{background:var(--danger-bg);border-color:#f5c6c2}
+  .inv-item .material-icons{font-size:15px}
+  .inv-item.ok .material-icons{color:var(--success)}
+  .inv-item.ng .material-icons{color:var(--danger)}
+
+  /* Settings page */
+  #settingsPage{display:none;position:fixed;inset:0;z-index:300;background:var(--bg);overflow-y:auto;padding:24px}
+  #settingsPage.open{display:block}
+  .settings-wrap{max-width:480px;margin:0 auto}
+  .s-card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:20px;margin-bottom:14px}
+  .s-card h3{font-size:14px;font-weight:600;margin-bottom:12px}
+  .smsg{font-size:12px;padding:8px 12px;border-radius:var(--radius-sm);margin-top:8px;display:none}
+  .smsg.ok{background:var(--success-bg);color:var(--success);display:block}
+  .smsg.err{background:var(--danger-bg);color:var(--danger);display:block}
+
+  /* AI chips */
+  .ai-chip{background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit;color:var(--text);transition:background .15s;}
+  .ai-chip:hover{background:var(--accent-light);border-color:var(--accent);color:var(--accent);}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* Toast */
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(12px);background:#323232;color:#fff;padding:10px 18px;border-radius:6px;font-size:13px;opacity:0;transition:all .2s;pointer-events:none;z-index:9999;white-space:nowrap;box-shadow:var(--shadow-md);display:flex;align-items:center;gap:6px}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast .material-icons{font-size:15px}
+
+  @media(max-width:600px){
+    .book-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:12px}
+    .logo span:last-child{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <span class="material-icons">menu_book</span>
+    <span>図書管理システム</span>
+  </div>
+
+  <!-- 学校セレクター -->
+  <div class="school-selector" id="schoolSelector">
+    <button class="school-btn" onclick="toggleSchoolDropdown()">
+      <span class="material-icons">place</span>
+      <span id="currentSchoolLabel">日吉校</span>
+      <span class="material-icons">expand_more</span>
+    </button>
+    <div class="school-dropdown" id="schoolDropdown">
+      <div class="school-option active" data-school="日吉校" onclick="selectSchool('日吉校')">
+        <span class="material-icons">place</span>日吉校
+      </div>
+      <div class="school-option" data-school="港北校" onclick="selectSchool('港北校')">
+        <span class="material-icons">place</span>港北校
+      </div>
+      <div class="school-option" data-school="十日市場校" onclick="selectSchool('十日市場校')">
+        <span class="material-icons">place</span>十日市場校
+      </div>
+    </div>
+  </div>
+
+  <div class="header-actions">
+    <button class="btn btn-text" id="modeToggleBtn" onclick="toggleMode()">
+      <span class="material-icons">person</span>利用者モード
+    </button>
+    <div id="adminActions" style="display:flex;align-items:center;gap:6px;">
+      <button class="btn btn-text" onclick="openInvModal()">
+        <span class="material-icons">fact_check</span>棚卸モード
+      </button>
+      <button class="btn btn-text" onclick="exportCSV()">
+        <span class="material-icons">file_download</span>CSV
+      </button>
+      <button class="btn btn-accent" onclick="openRegModal()">
+        <span class="material-icons">add</span>登録
+      </button>
+      <button class="btn-icon btn" onclick="openSettings()">
+        <span class="material-icons">settings</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- 利用者モードバナー -->
+<div id="userModeBanner" style="display:none;background:#e8f0fe;border-bottom:2px solid #1a73e8;padding:10px 20px;align-items:center;gap:10px;font-size:13px;font-weight:500;color:#1557b0;">
+  <span class="material-icons" style="color:#1a73e8;font-size:18px;">person</span>
+  利用者モード — 本の検索・AIレコメンドが使えます
+  <div style="margin-left:auto;display:flex;gap:8px;">
+    <button class="btn btn-sm" onclick="openAIModal()" style="background:#1a73e8;color:white;border-color:#1a73e8;">
+      <span class="material-icons" style="font-size:14px;">auto_awesome</span>AIに本を探してもらう
+    </button>
+  </div>
+</div>
+
+<!-- 棚卸しバナー -->
+<div class="inv-banner" id="invBanner">
+  <span class="material-icons">fact_check</span>
+  棚卸しモード実行中 —
+  <span id="invBannerSchool"></span>
+  <span class="inv-progress" id="invBannerProg"></span>
+  <button class="btn btn-sm" onclick="finishInv()" style="margin-left:8px;">結果を確認</button>
+  <button class="btn btn-sm" onclick="cancelInv()">終了</button>
+</div>
+
+<!-- Loading bar -->
+<div class="loading-bar" id="loadingBar"></div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <div class="search-wrap">
+    <span class="material-icons">search</span>
+    <input type="text" class="search-input" id="searchInput" placeholder="タイトル・著者名で検索" oninput="renderGrid()">
+  </div>
+  <input type="text" class="filter-input" id="filterId" placeholder="# 管理番号" oninput="renderGrid()">
+  <select class="sort-select" id="sortSel" onchange="renderGrid()">
+    <option value="updated-desc">更新日: 新しい順</option>
+    <option value="updated-asc">更新日: 古い順</option>
+    <option value="reg-desc">登録日: 新しい順</option>
+    <option value="title-asc">タイトル: あいうえお順</option>
+    <option value="id-asc">管理番号: 昇順</option>
+    <option value="id-desc">管理番号: 降順</option>
+  </select>
+  <span class="count-label" id="countLabel">表示中: 0件</span>
+</div>
+
+<!-- Book Grid -->
+<div class="book-grid" id="bookGrid"></div>
+
+<!-- 登録モーダル -->
+<div class="overlay" id="regModal">
+  <div class="modal">
+    <div class="modal-hd">
+      <h2><span class="material-icons">qr_code_scanner</span>書籍を登録 — <span id="regSchoolLabel"></span></h2>
+      <button class="btn-icon btn" onclick="closeModal('regModal')"><span class="material-icons">close</span></button>
+    </div>
+    <div class="modal-bd">
+      <div class="isbn-wrap">
+        <input type="text" id="isbnInput" class="isbn-input" placeholder="バーコードをスキャン またはISBNを入力" maxlength="17" autocomplete="off" inputmode="numeric">
+        <div class="isbn-icon"><span class="material-icons">barcode_reader</span></div>
+      </div>
+      <div class="isbn-hint" id="isbnHint">スキャン後、自動で書籍情報を検索します</div>
+      <div class="preview-row" id="previewRow">
+        <div id="previewThumb"></div>
+        <div class="preview-info" id="previewInfo"></div>
+      </div>
+      <div id="manualWrap" style="display:none">
+        <div class="frow full"><div class="fg"><label>書名 *</label><input type="text" id="manTitle" placeholder="例：走れメロス"></div></div>
+        <div class="frow">
+          <div class="fg"><label>著者</label><input type="text" id="manAuthor" placeholder="例：太宰治"></div>
+          <div class="fg"><label>分類</label><input type="text" id="manCategory" placeholder="例：文学・小説"></div>
+        </div>
+      </div>
+      <div id="copiesWrap" style="display:none">
+        <div class="copies-row">
+          <label>登録冊数：</label>
+          <input type="number" class="copies-in" id="copiesIn" value="1" min="1" max="99">
+          <span style="font-size:12px;color:var(--muted)">冊</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn" onclick="closeModal('regModal')">キャンセル</button>
+      <button class="btn btn-accent" id="regBtn" onclick="registerBook()" style="display:none">
+        <span class="material-icons">save</span>保存する
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 詳細モーダル -->
+<div class="overlay" id="detailModal">
+  <div class="modal">
+    <div class="modal-hd">
+      <h2><span class="material-icons">menu_book</span>書籍詳細</h2>
+      <button class="btn-icon btn" onclick="closeModal('detailModal')"><span class="material-icons">close</span></button>
+    </div>
+    <div class="modal-bd" id="detailBody"></div>
+    <div class="modal-ft" id="detailFoot"></div>
+  </div>
+</div>
+
+<!-- 棚卸しモーダル -->
+<div class="overlay" id="invModal">
+  <div class="modal">
+    <div class="modal-hd">
+      <h2><span class="material-icons">fact_check</span>棚卸し — <span id="invSchoolLabel"></span></h2>
+      <button class="btn-icon btn" onclick="closeModal('invModal')"><span class="material-icons">close</span></button>
+    </div>
+    <div class="modal-bd">
+      <div class="isbn-wrap">
+        <input type="text" id="invIsbnIn" class="isbn-input" placeholder="バーコードをスキャン…" maxlength="17" autocomplete="off" inputmode="numeric">
+        <div class="isbn-icon"><span class="material-icons">barcode_reader</span></div>
+      </div>
+      <div style="font-size:12px;color:var(--hint);margin-bottom:8px">Enterキーで追加 / スキャナーは自動追加</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span id="invCount" style="font-size:13px;color:var(--muted)">スキャン済み: 0件</span>
+        <button class="btn btn-sm" onclick="resetInv()">リセット</button>
+      </div>
+      <div class="inv-list" id="invList"><div style="text-align:center;padding:20px;font-size:13px;color:var(--hint)">スキャンした本がここに表示されます</div></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn" onclick="closeModal('invModal')">閉じる</button>
+      <button class="btn btn-accent" onclick="startInvMode()">
+        <span class="material-icons">fact_check</span>棚卸し開始
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 棚卸し結果モーダル -->
+<div class="overlay" id="invResultModal">
+  <div class="modal modal-lg">
+    <div class="modal-hd">
+      <h2><span class="material-icons">summarize</span>棚卸し結果</h2>
+      <button class="btn-icon btn" onclick="closeModal('invResultModal')"><span class="material-icons">close</span></button>
+    </div>
+    <div class="modal-bd" id="invResultBody"></div>
+    <div class="modal-ft">
+      <button class="btn" onclick="cancelInv();closeModal('invResultModal')">棚卸しを終了</button>
+    </div>
+  </div>
+</div>
+
+<!-- AIレコメンドモーダル -->
+<div class="overlay" id="aiModal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-hd">
+      <h2><span class="material-icons" style="color:#1a73e8;">auto_awesome</span>AIに本を探してもらう</h2>
+      <button class="btn-icon btn" onclick="closeModal('aiModal')"><span class="material-icons">close</span></button>
+    </div>
+    <div class="modal-bd">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.6;">どんな本を読みたいか教えてください。図書館の蔵書の中からAIがおすすめを提案します。</p>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input type="text" id="aiQuery" placeholder="例：冒険の本が読みたい、料理の本を探しています…"
+          style="flex:1;height:42px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 12px;font-size:14px;font-family:inherit;outline:none;"
+          onkeydown="if(event.key==='Enter')askAI()">
+        <button class="btn btn-accent" onclick="askAI()">
+          <span class="material-icons">send</span>聞く
+        </button>
+      </div>
+      <div id="aiSuggestions" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+        <button class="ai-chip" onclick="setQuery('冒険やファンタジーの本')">冒険・ファンタジー</button>
+        <button class="ai-chip" onclick="setQuery('料理やグルメの本')">料理・グルメ</button>
+        <button class="ai-chip" onclick="setQuery('科学や理科の本')">科学・理科</button>
+        <button class="ai-chip" onclick="setQuery('歴史の本')">歴史</button>
+        <button class="ai-chip" onclick="setQuery('感動できる本')">感動できる本</button>
+        <button class="ai-chip" onclick="setQuery('笑える面白い本')">笑える本</button>
+      </div>
+      <div id="aiResult" style="display:none;background:var(--bg);border-radius:var(--radius);padding:16px;font-size:14px;line-height:1.8;max-height:320px;overflow-y:auto;"></div>
+      <div id="aiLoading" style="display:none;text-align:center;padding:24px;color:var(--muted);font-size:13px;">
+        <span class="material-icons" style="font-size:32px;display:block;margin-bottom:8px;animation:spin 1s linear infinite;">auto_awesome</span>
+        AIが蔵書を確認しています…
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn" onclick="closeModal('aiModal')">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- 設定ページ -->
+<div id="settingsPage">
+  <div class="settings-wrap">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">
+      <button class="btn btn-text" onclick="closeSettings()"><span class="material-icons">arrow_back</span>戻る</button>
+      <h1 style="font-size:17px;font-weight:600">設定</h1>
+    </div>
+    <div class="s-card">
+      <h3>Google Apps Script URL</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6">GASをデプロイして取得したウェブアプリのURLを入力してください。このURLがデータベース（スプレッドシート）への接続先になります。</p>
+      <div class="fg" style="margin-bottom:10px"><label>GAS ウェブアプリURL</label><input type="url" id="gasUrl" placeholder="https://script.google.com/macros/s/…/exec"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-accent btn-sm" onclick="saveSettings()">保存</button>
+        <button class="btn btn-sm" onclick="testConn()">接続テスト</button>
+        <button class="btn btn-sm" onclick="initSheets()"><span class="material-icons" style="font-size:13px">table_chart</span>シート初期化</button>
+      </div>
+      <div class="smsg" id="smsg"></div>
+    </div>
+    <div class="s-card">
+      <h3>AI設定（Gemini API）</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6;">利用者モードのAIレコメンド機能に使用します。<a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--accent);">Google AI Studio</a>から無料で取得できます。</p>
+      <div class="fg" style="margin-bottom:10px;"><label>Gemini API Key</label><input type="password" id="geminiKey" placeholder="AIzaSy..."></div>
+      <button class="btn btn-accent btn-sm" onclick="saveSettings()">保存</button>
+    </div>
+    <div class="s-card">
+      <h3>データ管理</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-sm" onclick="exportCSV()"><span class="material-icons" style="font-size:13px">file_download</span>CSVエクスポート</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"><span class="material-icons" id="toastIcon">check_circle</span><span id="toastMsg"></span></div>
+
+<script>
+// ===== 設定 =====
+const SCHOOLS = ['日吉校','港北校','十日市場校'];
+const PREFIXES = {'日吉校':'HIY','港北校':'KOH','十日市場校':'TOK'};
+
+let gasUrl = localStorage.getItem('gasUrl') || '';
+let currentSchool = localStorage.getItem('currentSchool') || '日吉校';
+let books = []; // 現在の学校のデータ（GASから取得）
+let pendingBook = null;
+let invScanned = [];
+let invMode = false;
+
+// ===== 初期化 =====
+document.getElementById('gasUrl').value = gasUrl;
+selectSchool(currentSchool, true);
+
+// ===== 学校切り替え =====
+function toggleSchoolDropdown() {
+  document.getElementById('schoolDropdown').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  if (!document.getElementById('schoolSelector').contains(e.target))
+    document.getElementById('schoolDropdown').classList.remove('open');
+});
+
+async function selectSchool(school, init) {
+  currentSchool = school;
+  localStorage.setItem('currentSchool', school);
+  document.getElementById('currentSchoolLabel').textContent = school;
+  document.querySelectorAll('.school-option').forEach(el => {
+    el.classList.toggle('active', el.dataset.school === school);
+  });
+  document.getElementById('schoolDropdown').classList.remove('open');
+  if (!init) showToast(school + ' に切り替えました', 'info');
+  await loadBooks();
+}
+
+// ===== GAS通信 =====
+function loading(on) {
+  document.getElementById('loadingBar').classList.toggle('active', on);
+}
+
+async function gasGet(params) {
+  if (!gasUrl) { showSettingsRequired(); return null; }
+  const url = gasUrl + '?' + new URLSearchParams(params);
+  const res = await fetch(url, { redirect: 'follow' });
+  return res.json();
+}
+
+async function gasPost(body) {
+  if (!gasUrl) { showSettingsRequired(); return null; }
+  // form-urlencodedでCORSプリフライトを回避
+  const form = new URLSearchParams();
+  form.append('payload', JSON.stringify(body));
+  const res = await fetch(gasUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: form,
+    redirect: 'follow'
+  });
+  return res.json();
+}
+
+function showSettingsRequired() {
+  showToast('設定からGAS URLを入力してください', 'warning');
+  openSettings();
+}
+
+// ===== 蔵書データ読み込み =====
+async function loadBooks() {
+  loading(true);
+  try {
+    const data = await gasGet({ action: 'getAll', school: currentSchool });
+    if (data && data.status === 'ok') {
+      books = data.books || [];
+      renderGrid();
+    } else {
+      showToast('データ取得エラー: ' + (data?.message || '不明'), 'error');
+    }
+  } catch(e) {
+    showToast('通信エラー: ' + e.message, 'error');
+  }
+  loading(false);
+}
+
+// ===== グリッド描画 =====
+function getFiltered() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const fid = document.getElementById('filterId').value.toLowerCase();
+  const sort = document.getElementById('sortSel').value;
+  let list = books.filter(b =>
+    (!q || b.title.toLowerCase().includes(q) || (b.author||'').toLowerCase().includes(q)) &&
+    (!fid || b.id.toLowerCase().includes(fid))
+  );
+  list.sort((a,b) => {
+    if (sort==='updated-desc') return new Date(b.updatedAt||b.registeredAt)-new Date(a.updatedAt||a.registeredAt);
+    if (sort==='updated-asc')  return new Date(a.updatedAt||a.registeredAt)-new Date(b.updatedAt||b.registeredAt);
+    if (sort==='reg-desc')     return new Date(b.registeredAt)-new Date(a.registeredAt);
+    if (sort==='title-asc')    return (a.title||'').localeCompare(b.title||'','ja');
+    if (sort==='id-asc')       return a.id.localeCompare(b.id);
+    if (sort==='id-desc')      return b.id.localeCompare(a.id);
+    return 0;
+  });
+  return list;
+}
+
+function renderGrid() {
+  const list = getFiltered();
+  document.getElementById('countLabel').textContent = '表示中: ' + list.length + '件';
+  const grid = document.getElementById('bookGrid');
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty-state">
+      <span class="material-icons">${books.length===0?'menu_book':'search_off'}</span>
+      <p>${books.length===0?currentSchool+'には書籍が登録されていません':'条件に一致する書籍が見つかりませんでした'}</p>
+      ${books.length===0?'<button class="btn btn-accent" onclick="openRegModal()"><span class="material-icons">add</span>最初の1冊を登録する</button>':''}
+    </div>`;
+    return;
+  }
+  grid.innerHTML = list.map(b => {
+    const invCls = invMode ? (invScanned.includes(b.isbn) ? ' inv-ok' : ' inv-ng') : '';
+    return `<div class="book-card${invCls}" onclick="openDetail('${b.id}')">
+      <div class="cover-wrap">
+        ${b.coverUrl ? `<img src="${b.coverUrl}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` : ''}
+        <div class="cover-placeholder" style="${b.coverUrl?'display:none':''}"><span class="material-icons">menu_book</span></div>
+        <div class="id-badge">No.${b.id}</div>
+      </div>
+      <div class="book-info">
+        <div class="book-title">${b.title||'（タイトル不明）'}</div>
+        <div class="book-author">${b.author||''}</div>
+        <div class="book-date">${b.registeredAt?'登録: '+new Date(b.registeredAt).toLocaleDateString('ja-JP'):''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===== 登録モーダル =====
+function openRegModal() {
+  document.getElementById('regSchoolLabel').textContent = currentSchool;
+  document.getElementById('regModal').classList.add('open');
+  resetReg();
+  setTimeout(()=>document.getElementById('isbnInput').focus(), 100);
+}
+
+function resetReg() {
+  document.getElementById('isbnInput').value = '';
+  document.getElementById('isbnHint').textContent = 'スキャン後、自動で書籍情報を検索します';
+  document.getElementById('previewRow').classList.remove('visible');
+  document.getElementById('manualWrap').style.display = 'none';
+  document.getElementById('copiesWrap').style.display = 'none';
+  document.getElementById('regBtn').style.display = 'none';
+  pendingBook = null;
+}
+
+const isbnIn = document.getElementById('isbnInput');
+isbnIn.addEventListener('keydown', e => { if(e.key==='Enter'){e.preventDefault();triggerLookup();} });
+isbnIn.addEventListener('input', () => {
+  const v = isbnIn.value.replace(/-/g,'');
+  if (v.length >= 13) setTimeout(()=>{ if(isbnIn.value.replace(/-/g,'').length>=13) triggerLookup(); }, 60);
+});
+
+function triggerLookup() {
+  const isbn = isbnIn.value.trim().replace(/-/g,'');
+  if (isbn.length >= 10) lookupISBN(isbn);
+}
+
+// OpenBD APIで書誌情報＋表紙画像を取得（日本の本専用・無料）
+async function fetchOpenBD(isbn) {
+  const res = await fetch(`https://api.openbd.jp/v1/get?isbn=${isbn}`);
+  const data = await res.json();
+  if (!data[0]) return null;
+  const s = data[0].summary;
+  return {
+    title:     s.title || '',
+    author:    s.author || '',
+    publisher: s.publisher || '',
+    category:  '',
+    year:      s.pubdate ? s.pubdate.slice(0,4) : '',
+    coverUrl:  s.cover || ''
+  };
+}
+
+// Google Books APIで書誌情報を取得（表紙画像も取得）
+async function fetchGoogleBooks(isbn) {
+  const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+  const data = await res.json();
+  if (!data.items?.length) return null;
+  const v = data.items[0].volumeInfo;
+  return {
+    title:     v.title || '',
+    author:    (v.authors||[]).join('、'),
+    publisher: v.publisher || '',
+    category:  (v.categories||[''])[0] || '',
+    year:      v.publishedDate ? v.publishedDate.slice(0,4) : '',
+    coverUrl:  v.imageLinks ? v.imageLinks.thumbnail.replace('http:','https:').replace('zoom=1','zoom=2') : ''
+  };
+}
+
+async function lookupISBN(isbn) {
+  document.getElementById('isbnHint').textContent = '検索中…';
+  document.getElementById('previewRow').classList.remove('visible');
+  document.getElementById('manualWrap').style.display = 'none';
+  document.getElementById('copiesWrap').style.display = 'none';
+  document.getElementById('regBtn').style.display = 'none';
+  try {
+    // OpenBDで検索（日本の本に強い・表紙画像あり）
+    let info = await fetchOpenBD(isbn);
+    if (!info || !info.title) {
+      // 見つからなければGoogle Booksで検索
+      info = await fetchGoogleBooks(isbn);
+    }
+
+    if (!info || !info.title) {
+      document.getElementById('isbnHint').textContent = 'DBに見つかりません — 手動で入力してください';
+      pendingBook = {isbn,title:'',author:'',publisher:'',category:'',coverUrl:'',year:''};
+      document.getElementById('manualWrap').style.display = 'block';
+      document.getElementById('copiesWrap').style.display = 'block';
+      document.getElementById('regBtn').style.display = 'flex';
+      setTimeout(()=>document.getElementById('manTitle').focus(), 50);
+      return;
+    }
+    pendingBook = { isbn, ...info };
+    document.getElementById('previewThumb').innerHTML = pendingBook.coverUrl
+      ? `<img src="${pendingBook.coverUrl}" class="preview-thumb" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="preview-ph" style="display:none"><span class="material-icons">menu_book</span></div>`
+      : `<div class="preview-ph"><span class="material-icons">menu_book</span></div>`;
+    document.getElementById('previewInfo').innerHTML = `
+      <h3>${pendingBook.title||'（タイトル不明）'}</h3>
+      <p>${pendingBook.author||'著者不明'}${pendingBook.publisher?' · '+pendingBook.publisher:''}${pendingBook.year?' · '+pendingBook.year+'年':''}</p>
+      ${pendingBook.category?`<p>${pendingBook.category}</p>`:''}
+      <span class="preview-isbn">ISBN: ${pendingBook.isbn}</span>`;
+    document.getElementById('previewRow').classList.add('visible');
+    document.getElementById('copiesWrap').style.display = 'block';
+    document.getElementById('regBtn').style.display = 'flex';
+    document.getElementById('isbnHint').textContent = '書籍情報を取得しました';
+    setTimeout(()=>document.getElementById('regBtn').focus(), 50);
+  } catch(e) {
+    document.getElementById('isbnHint').textContent = '通信エラー: ' + e.message;
+  }
+}
+
+async function registerBook() {
+  if (!pendingBook) return;
+  if (document.getElementById('manualWrap').style.display !== 'none') {
+    const t = document.getElementById('manTitle').value.trim();
+    if (!t) { showToast('書名を入力してください','warning'); return; }
+    pendingBook.title = t;
+    pendingBook.author = document.getElementById('manAuthor').value.trim();
+    pendingBook.category = document.getElementById('manCategory').value.trim();
+  }
+  const copies = parseInt(document.getElementById('copiesIn').value)||1;
+  document.getElementById('regBtn').disabled = true;
+  let successCount = 0;
+  for (let i = 0; i < copies; i++) {
+    const book = {
+      ...pendingBook,
+      id: generateId(currentSchool),
+      status: 'in',
+      registeredAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    const res = await gasPost({ action:'addBook', school:currentSchool, book });
+    if (res?.status === 'ok') { books.push(book); successCount++; }
+    else { showToast('登録エラー: '+(res?.message||'不明'),'error'); break; }
+  }
+  document.getElementById('regBtn').disabled = false;
+  if (successCount > 0) {
+    renderGrid();
+    showToast(`「${pendingBook.title}」を${successCount}冊登録しました ✓`);
+    closeModal('regModal');
+    setTimeout(()=>openRegModal(), 300);
+  }
+}
+
+function generateId(school) {
+  const prefix = PREFIXES[school] || 'LIB';
+  const schoolBooks = books.filter(b => b.id.startsWith(prefix));
+  const num = String(schoolBooks.length + 1).padStart(5,'0');
+  return `${prefix}-${num}`;
+}
+
+// ===== 詳細モーダル =====
+function openDetail(id) {
+  if (invMode) return;
+  const b = books.find(x=>x.id===id);
+  if (!b) return;
+  document.getElementById('detailBody').innerHTML = `
+    <div class="clearfix">
+      ${b.coverUrl?`<img src="${b.coverUrl}" class="detail-cover" alt="">`:`<div class="detail-ph"><span class="material-icons">menu_book</span></div>`}
+      <div>
+        <div class="detail-title">${b.title}</div>
+        <div class="detail-line">${b.author||'著者不明'}${b.publisher?' · '+b.publisher:''}</div>
+        ${b.category?`<div class="detail-line">${b.category}${b.year?' · '+b.year+'年':''}</div>`:''}
+        <div class="id-chip">No.${b.id}</div>
+        <div class="id-chip" style="margin-top:3px;font-size:10px">ISBN: ${b.isbn}</div>
+
+      </div>
+    </div>`;
+  document.getElementById('detailFoot').innerHTML = `
+    <button class="btn" onclick="closeModal('detailModal')">閉じる</button>
+    <button class="btn" style="color:var(--danger)" onclick="confirmDelete('${b.id}')">
+      <span class="material-icons">delete</span>削除
+    </button>`;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+
+
+async function confirmDelete(id) {
+  const b = books.find(x=>x.id===id);
+  if (!b || !confirm(`「${b.title}」を削除しますか？`)) return;
+  const res = await gasPost({action:'deleteBook', school:currentSchool, id});
+  if (res?.status==='ok') {
+    books = books.filter(x=>x.id!==id);
+    renderGrid();
+    closeModal('detailModal');
+    showToast('削除しました','warning');
+  } else showToast('削除エラー: '+(res?.message||'不明'),'error');
+}
+
+// ===== 棚卸し =====
+const invIsbnIn = document.getElementById('invIsbnIn');
+invIsbnIn.addEventListener('keydown', e => {
+  if(e.key==='Enter'){e.preventDefault();addInvScan(invIsbnIn.value.trim().replace(/-/g,''));invIsbnIn.value='';}
+});
+invIsbnIn.addEventListener('input', ()=>{
+  const v = invIsbnIn.value.replace(/-/g,'');
+  if(v.length>=13){setTimeout(()=>{addInvScan(invIsbnIn.value.trim().replace(/-/g,''));invIsbnIn.value='';invIsbnIn.focus();},60);}
+});
+
+function openInvModal() {
+  document.getElementById('invSchoolLabel').textContent = currentSchool;
+  document.getElementById('invModal').classList.add('open');
+  setTimeout(()=>invIsbnIn.focus(), 100);
+}
+
+function addInvScan(isbn) {
+  if (!isbn || isbn.length < 10) return;
+  if (!invScanned.includes(isbn)) invScanned.push(isbn);
+  renderInvList();
+  document.getElementById('invCount').textContent = 'スキャン済み: '+invScanned.length+'件';
+}
+
+function renderInvList() {
+  const el = document.getElementById('invList');
+  if (!invScanned.length) { el.innerHTML = '<div style="text-align:center;padding:20px;font-size:13px;color:var(--hint)">スキャンした本がここに表示されます</div>'; return; }
+  el.innerHTML = invScanned.slice().reverse().map(isbn => {
+    const b = books.find(x=>x.isbn===isbn);
+    return `<div class="inv-item ${b?'ok':'ng'}">
+      <span class="material-icons">${b?'check_circle':'cancel'}</span>
+      <span>${b?b.title:'ISBN: '+isbn}</span>
+      <span style="margin-left:auto;font-size:11px;color:var(--muted)">${b?b.id:'未登録'}</span>
+    </div>`;
+  }).join('');
+}
+
+function resetInv() { invScanned=[]; renderInvList(); document.getElementById('invCount').textContent='スキャン済み: 0件'; }
+
+function startInvMode() {
+  if (!invScanned.length) { showToast('スキャンした本がありません','warning'); return; }
+  invMode = true;
+  closeModal('invModal');
+  document.getElementById('invBanner').classList.add('active');
+  document.getElementById('invBannerSchool').textContent = currentSchool;
+  renderGrid();
+  updateInvBanner();
+  showToast('棚卸しモード開始');
+}
+
+function updateInvBanner() {
+  const confirmed = invScanned.filter(isbn=>books.find(b=>b.isbn===isbn)).length;
+  const missing = books.filter(b=>!invScanned.includes(b.isbn)).length;
+  document.getElementById('invBannerProg').textContent = `確認済: ${confirmed}冊 / 未確認: ${missing}冊`;
+}
+
+function finishInv() {
+  const scanned = new Set(invScanned);
+  const confirmed = books.filter(b=>scanned.has(b.isbn));
+  const missing = books.filter(b=>!scanned.has(b.isbn));
+  const unknown = invScanned.filter(isbn=>!books.find(b=>b.isbn===isbn));
+  const tpl = (n,v,c)=>`<div style="text-align:center;background:var(--bg);border-radius:var(--radius-sm);padding:12px"><div style="font-size:20px;font-weight:600;color:${c}">${v}</div><div style="font-size:11px;color:var(--muted);margin-top:3px">${n}</div></div>`;
+  let html = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px">
+    ${tpl('登録総数',books.length,'inherit')}
+    ${tpl('確認済み',confirmed.length,'var(--success)')}
+    ${tpl('未確認',missing.length,'var(--danger)')}
+    ${tpl('未登録ISBN',unknown.length,'var(--warning)')}
+  </div>`;
+  if (missing.length) {
+    html += `<p style="font-size:13px;font-weight:600;color:var(--danger);margin-bottom:6px">未確認の本（${missing.length}冊）</p>`;
+    html += missing.map(b=>`<div class="inv-item ng" style="margin-bottom:4px"><span class="material-icons">cancel</span><span>${b.title}</span><span style="margin-left:auto;font-size:11px">${b.id}</span></div>`).join('');
+  }
+  if (!missing.length&&!unknown.length) html += `<div style="text-align:center;padding:20px;color:var(--success);font-weight:500">すべての蔵書を確認できました ✓</div>`;
+  document.getElementById('invResultBody').innerHTML = html;
+  document.getElementById('invResultModal').classList.add('open');
+}
+
+function cancelInv() {
+  invMode=false; invScanned=[];
+  document.getElementById('invBanner').classList.remove('active');
+  renderGrid();
+  showToast('棚卸しモードを終了しました');
+}
+
+// ===== CSV出力（現在の学校のみ） =====
+function exportCSV() {
+  const header = ['管理番号','学校','ISBN','書名','著者','出版社','分類','出版年','状態','登録日'];
+  const rows = books.map(b=>[b.id,currentSchool,b.isbn,b.title,b.author||'',b.publisher||'',b.category||'',b.year||'',b.status==='in'?'在庫':'貸出中',b.registeredAt?new Date(b.registeredAt).toLocaleDateString('ja-JP'):'']);
+  const csv='\uFEFF'+[header,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+  a.download=`図書一覧_${currentSchool}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  showToast('CSVをダウンロードしました');
+}
+
+// ===== 設定 =====
+function openSettings(){document.getElementById('settingsPage').classList.add('open')}
+function closeSettings(){document.getElementById('settingsPage').classList.remove('open')}
+
+function saveSettings(){
+  gasUrl=document.getElementById('gasUrl').value.trim();
+  geminiKey=document.getElementById('geminiKey').value.trim();
+  localStorage.setItem('gasUrl',gasUrl);
+  localStorage.setItem('geminiKey',geminiKey);
+  showSmsg('保存しました','ok');
+  showToast('設定を保存しました');
+}
+
+async function testConn(){
+  const url=document.getElementById('gasUrl').value.trim();
+  if(!url){showSmsg('URLを入力してください','err');return;}
+  showSmsg('接続テスト中…','ok');
+  try{
+    const d=await(await fetch(url+'?action=ping')).json();
+    showSmsg(d.status==='ok'?'接続成功 ✓':'エラー: '+JSON.stringify(d), d.status==='ok'?'ok':'err');
+  }catch(e){showSmsg('接続失敗: '+e.message,'err');}
+}
+
+async function initSheets(){
+  const url=document.getElementById('gasUrl').value.trim();
+  if(!url){showSmsg('URLを入力してください','err');return;}
+  showSmsg('シートを初期化中…','ok');
+  try{
+    const d=await(await fetch(url+'?action=initSheets')).json();
+    showSmsg(d.status==='ok'?'3校のシートを作成しました ✓':'エラー: '+d.message, d.status==='ok'?'ok':'err');
+  }catch(e){showSmsg('エラー: '+e.message,'err');}
+}
+
+function showSmsg(msg, cls){
+  const el=document.getElementById('smsg');
+  el.textContent=msg; el.className='smsg '+cls;
+  setTimeout(()=>{el.className='smsg';},4000);
+}
+
+// ===== モーダル共通 =====
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.overlay').forEach(el=>{
+  el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open');});
+});
+
+// ===== Toast =====
+function showToast(msg,type){
+  const icons={success:'check_circle',warning:'warning',error:'error',info:'info'};
+  document.getElementById('toastIcon').textContent=icons[type||'success']||'check_circle';
+  document.getElementById('toastMsg').textContent=msg;
+  const t=document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ===== 利用者モード切り替え =====
+let userMode = false;
+let geminiKey = localStorage.getItem('geminiKey') || '';
+
+function toggleMode() {
+  userMode = !userMode;
+  const btn = document.getElementById('modeToggleBtn');
+  const adminActions = document.getElementById('adminActions');
+  const banner = document.getElementById('userModeBanner');
+  if (userMode) {
+    btn.innerHTML = '<span class="material-icons">manage_accounts</span>管理者モード';
+    btn.style.cssText = 'background:#e8f0fe;color:#1557b0;border-color:#1a73e8;height:34px;padding:0 14px;border-radius:4px;border:1px solid;font-size:13px;font-family:inherit;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:5px;';
+    adminActions.style.display = 'none';
+    banner.style.display = 'flex';
+  } else {
+    btn.innerHTML = '<span class="material-icons">person</span>利用者モード';
+    btn.style.cssText = '';
+    btn.className = 'btn btn-text';
+    adminActions.style.display = 'flex';
+    banner.style.display = 'none';
+  }
+}
+
+// ===== AIレコメンド =====
+function openAIModal() {
+  document.getElementById('aiModal').classList.add('open');
+  setTimeout(() => document.getElementById('aiQuery').focus(), 100);
+}
+
+function setQuery(q) {
+  document.getElementById('aiQuery').value = q;
+  askAI();
+}
+
+async function askAI() {
+  const query = document.getElementById('aiQuery').value.trim();
+  if (!query) return;
+  const key = geminiKey || localStorage.getItem('geminiKey') || '';
+  if (!key) {
+    document.getElementById('aiResult').innerHTML = '<p style="color:#ea4335">設定ページでGemini APIキーを入力してください。</p>';
+    document.getElementById('aiResult').style.display = 'block';
+    return;
+  }
+  document.getElementById('aiLoading').style.display = 'block';
+  document.getElementById('aiResult').style.display = 'none';
+
+  const bookList = books.map(b => '[' + b.title + '] ' + (b.author || '') + (b.category ? ' (' + b.category + ')' : '')).join('
+');
+  const prompt = 'あなたは図書館の司書AIです。以下は' + currentSchool + 'の蔵書一覧です。
+
+' + bookList + '
+
+この蔵書の中から、「' + query + '」という利用者のリクエストに合う本を3〜5冊おすすめしてください。理由も一緒に教えてください。蔵書にない本はおすすめしないでください。';
+
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + key, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const text = data.candidates[0].content.parts[0].text;
+    const html = text
+      .split('
+')
+      .map(line => line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>'))
+      .join('<br>');
+    document.getElementById('aiResult').innerHTML = html;
+    document.getElementById('aiResult').style.display = 'block';
+  } catch(e) {
+    document.getElementById('aiResult').innerHTML = '<p style="color:#ea4335">エラー: ' + e.message + '</p>';
+    document.getElementById('aiResult').style.display = 'block';
+  }
+  document.getElementById('aiLoading').style.display = 'none';
+}
+
+// geminiKey保存（saveSettingsを上書き）
+const _origSaveSettings = saveSettings;
+function saveSettings() {
+  _origSaveSettings();
+  geminiKey = document.getElementById('geminiKey') ? document.getElementById('geminiKey').value.trim() : '';
+  if (geminiKey) localStorage.setItem('geminiKey', geminiKey);
+}
+
+// geminiKeyを設定欄に反映
+if (document.getElementById('geminiKey')) {
+  document.getElementById('geminiKey').value = geminiKey;
+}
+
+</script>
+</body>
+</html>
