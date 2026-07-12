@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図書館 — 本を探す</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --surface: #fff;
+    --border: #e0e0e0;
+    --text: #212121;
+    --muted: #757575;
+    --hint: #bdbdbd;
+    --accent: #1a73e8;
+    --accent-dark: #1557b0;
+    --accent-light: #e8f0fe;
+    --radius: 8px;
+    --radius-sm: 4px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.12);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Hiragino Sans', 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* Header */
+  header { background: var(--accent); color: white; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+  .logo { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .logo .material-icons { font-size: 22px; }
+  .school-selector { margin-left: auto; }
+  .school-select { height: 34px; border: 1px solid rgba(255,255,255,0.4); border-radius: 20px; background: rgba(255,255,255,0.15); color: white; font-size: 13px; font-family: inherit; padding: 0 12px; outline: none; cursor: pointer; }
+  .school-select option { background: var(--accent-dark); color: white; }
+
+  /* Search hero */
+  .hero { background: var(--accent); padding: 24px 24px 32px; }
+  .hero h2 { color: white; font-size: 20px; font-weight: 500; margin-bottom: 16px; text-align: center; }
+  .search-wrap { max-width: 600px; margin: 0 auto; position: relative; }
+  .search-input { width: 100%; height: 50px; border: none; border-radius: 25px; padding: 0 56px 0 20px; font-size: 16px; font-family: inherit; outline: none; box-shadow: var(--shadow-md); }
+  .search-btn { position: absolute; right: 6px; top: 6px; width: 38px; height: 38px; border-radius: 50%; background: var(--accent); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .search-btn .material-icons { color: white; font-size: 20px; }
+
+  /* AI Banner */
+  .ai-banner { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 16px 24px; display: flex; align-items: center; gap: 14px; }
+  .ai-banner-text { flex: 1; }
+  .ai-banner-text h3 { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+  .ai-banner-text p { font-size: 13px; opacity: 0.85; }
+  .ai-banner-btn { background: white; color: #764ba2; border: none; border-radius: 20px; padding: 8px 18px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
+  .ai-banner-btn .material-icons { font-size: 16px; }
+
+  /* Main content */
+  main { max-width: 900px; margin: 0 auto; padding: 24px; }
+
+  /* Stats */
+  .stats-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .stat-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 99px; padding: 6px 14px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+  .stat-chip .material-icons { font-size: 15px; color: var(--accent); }
+  .stat-chip strong { color: var(--text); }
+
+  /* Filter tabs */
+  .filter-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .filter-tab { padding: 6px 14px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); font-size: 13px; color: var(--muted); cursor: pointer; font-family: inherit; transition: all .15s; }
+  .filter-tab:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-tab.active { background: var(--accent-light); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+
+  /* Book grid */
+  .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 14px; }
+  .book-card { background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); cursor: pointer; transition: box-shadow .2s, transform .15s; }
+  .book-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  .cover-wrap { position: relative; aspect-ratio: 3/4; background: #f0f0f0; overflow: hidden; }
+  .cover-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cover-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #e8eaed, #f1f3f4); }
+  .cover-placeholder .material-icons { font-size: 40px; color: #bdbdbd; }
+  .id-badge { position: absolute; bottom: 6px; left: 6px; background: rgba(0,0,0,.65); color: #fff; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 3px; }
+  .book-info { padding: 8px 10px 10px; }
+  .book-title { font-size: 13px; font-weight: 500; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .book-author { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .book-category { font-size: 11px; color: var(--accent); margin-top: 3px; }
+
+  /* Empty state */
+  .empty-state { grid-column: 1/-1; text-align: center; padding: 48px; color: var(--muted); }
+  .empty-state .material-icons { font-size: 48px; color: var(--hint); display: block; margin-bottom: 12px; }
+
+  /* Modal */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 500; align-items: center; justify-content: center; padding: 20px; }
+  .overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 12px; width: 100%; max-width: 500px; box-shadow: 0 8px 32px rgba(0,0,0,.2); max-height: 90vh; overflow-y: auto; }
+  .modal-hd { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-hd h2 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .modal-hd h2 .material-icons { font-size: 20px; }
+  .modal-bd { padding: 20px; }
+  .modal-ft { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; }
+  .btn { height: 38px; padding: 0 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); font-size: 14px; font-family: inherit; font-weight: 500; color: var(--text); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s; }
+  .btn:hover { background: var(--bg); }
+  .btn .material-icons { font-size: 16px; }
+  .btn-icon { width: 32px; height: 32px; padding: 0; justify-content: center; border: none; background: transparent; border-radius: 50%; cursor: pointer; }
+  .btn-icon:hover { background: var(--bg); }
+  .btn-icon .material-icons { font-size: 18px; color: var(--muted); }
+
+  /* Book detail */
+  .detail-cover { width: 86px; height: 118px; object-fit: cover; border-radius: 5px; border: 1px solid var(--border); float: left; margin: 0 16px 8px 0; }
+  .detail-ph { width: 86px; height: 118px; background: #f0f0f0; border-radius: 5px; display: flex; align-items: center; justify-content: center; float: left; margin: 0 16px 8px 0; }
+  .detail-ph .material-icons { font-size: 30px; color: #bdbdbd; }
+  .clearfix::after { content: ''; display: table; clear: both; }
+  .detail-title { font-size: 16px; font-weight: 600; line-height: 1.4; margin-bottom: 5px; }
+  .detail-line { font-size: 13px; color: var(--muted); line-height: 1.8; }
+  .id-chip { font-family: monospace; font-size: 11px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 2px 7px; display: inline-block; margin-top: 4px; }
+
+  /* AI Modal */
+  .ai-modal { max-width: 560px; }
+  .ai-query-wrap { display: flex; gap: 8px; margin-bottom: 10px; }
+  .ai-query-input { flex: 1; height: 46px; border: 2px solid var(--border); border-radius: var(--radius); padding: 0 14px; font-size: 15px; font-family: inherit; outline: none; transition: border-color .15s; }
+  .ai-query-input:focus { border-color: var(--accent); }
+  .ai-ask-btn { height: 46px; padding: 0 18px; background: var(--accent); color: white; border: none; border-radius: var(--radius); font-size: 14px; font-family: inherit; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .ai-ask-btn .material-icons { font-size: 18px; }
+  .ai-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .ai-chip { background: var(--bg); border: 1px solid var(--border); border-radius: 99px; padding: 5px 12px; font-size: 12px; cursor: pointer; font-family: inherit; color: var(--text); transition: all .15s; }
+  .ai-chip:hover { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+  .ai-result { display: none; background: linear-gradient(135deg, #f8f9ff, #f0f4ff); border: 1px solid #c5d4f8; border-radius: var(--radius); padding: 16px; font-size: 14px; line-height: 1.9; max-height: 360px; overflow-y: auto; }
+  .ai-loading { display: none; text-align: center; padding: 32px; color: var(--muted); font-size: 13px; }
+  .ai-loading .material-icons { font-size: 36px; display: block; margin-bottom: 10px; color: var(--accent); animation: spin 1.5s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Settings modal */
+  .fg { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .fg label { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .fg input { height: 38px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 10px; font-size: 14px; font-family: inherit; outline: none; }
+  .fg input:focus { border-color: var(--accent); }
+  .smsg { font-size: 12px; padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px; display: none; }
+  .smsg.ok { background: #e6f4ea; color: #34a853; display: block; }
+  .smsg.err { background: #fce8e6; color: #ea4335; display: block; }
+
+  /* Loading bar */
+  .loading-bar { height: 3px; background: #c5d4f8; position: relative; overflow: hidden; display: none; }
+  .loading-bar.active { display: block; }
+  .loading-bar::after { content: ''; position: absolute; left: -40%; width: 40%; height: 100%; background: var(--accent); animation: loading 1s ease infinite; }
+  @keyframes loading { to { left: 140%; } }
+
+  /* Toast */
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(12px); background: #323232; color: white; padding: 10px 18px; border-radius: 6px; font-size: 13px; opacity: 0; transition: all .2s; pointer-events: none; z-index: 9999; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 600px) {
+    .book-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+    main { padding: 16px; }
+    .hero { padding: 16px 16px 24px; }
+    .ai-banner { flex-direction: column; align-items: flex-start; gap: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="material-icons">menu_book</span>
+    図書館 — 本を探す
+  </div>
+  <div class="school-selector">
+    <select class="school-select" id="schoolSelect" onchange="selectSchool(this.value)">
+      <option value="日吉校">日吉校</option>
+      <option value="港北校">港北校</option>
+      <option value="十日市場校">十日市場校</option>
+    </select>
+  </div>
+  <button class="btn-icon" onclick="openSettings()" style="margin-left:8px;" title="設定">
+    <span class="material-icons" style="color:rgba(255,255,255,0.8)">settings</span>
+  </button>
+</header>
+
+<!-- 検索ヒーロー -->
+<div class="hero">
+  <h2 id="heroTitle">日吉校の本を探す</h2>
+  <div class="search-wrap">
+    <input type="text" class="search-input" id="searchInput" placeholder="タイトル・著者名で検索…" oninput="renderGrid()" autofocus>
+    <button class="search-btn">
+      <span class="material-icons">search</span>
+    </button>
+  </div>
+</div>
+
+<!-- AI バナー -->
+<div class="ai-banner">
+  <span class="material-icons" style="font-size:28px;opacity:0.9;">auto_awesome</span>
+  <div class="ai-banner-text">
+    <h3>どんな本を読みたいですか？</h3>
+    <p>AIがあなたにぴったりの本を蔵書の中から提案します</p>
+  </div>
+  <button class="ai-banner-btn" onclick="openAIModal()">
+    <span class="material-icons">chat</span>AIに聞く
+  </button>
+</div>
+
+<div class="loading-bar" id="loadingBar"></div>
+
+<main>
+  <!-- 統計 -->
+  <div class="stats-row" id="statsRow">
+    <div class="stat-chip"><span class="material-icons">library_books</span>蔵書数: <strong id="totalCount">0</strong>冊</div>
+  </div>
+
+  <!-- ジャンルフィルター -->
+  <div class="filter-tabs" id="filterTabs">
+    <button class="filter-tab active" onclick="filterCategory('')" data-cat="">すべて</button>
+  </div>
+
+  <!-- 本グリッド -->
+  <div class="book-grid" id="bookGrid"></div>
+</main>
+
+<!-- 本の詳細モーダル -->
+<div class="overlay" id="detailModal">
+  <div class="modal">
+    <div class="modal-hd">
+      <h2><span class="material-icons">menu_book</span>本の詳細</h2>
+      <button class="btn-icon" onclick="closeModal('detailModal')"><span class="material-icons">close</span></button>
+    </div>
+    <div class="modal-bd" id="detailBody"></div>
+    <div class="modal-ft">
+      <button class="btn" onclick="closeModal('detailModal')">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- AIレコメンドモーダル -->
+<div class="overlay" id="aiModal">
+  <div class="modal ai-modal">
+    <div class="modal-hd">
+      <h2><span class="material-icons" style="color:#764ba2;">auto_awesome</span>AIに本を探してもらう</h2>
+      <button class="btn-icon" onclick="closeModal('aiModal')"><span class="material-icons">close</span></button>
+    </div>
+    <div class="modal-bd">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.6">どんな本を読みたいか教えてください。<strong id="aiSchoolLabel">日吉校</strong>の蔵書の中からAIがおすすめを提案します。</p>
+      <div class="ai-query-wrap">
+        <input type="text" class="ai-query-input" id="aiQuery" placeholder="例：冒険の本が読みたい、料理の本を探しています…" onkeydown="if(event.key==='Enter')askAI()">
+        <button class="ai-ask-btn" onclick="askAI()">
+          <span class="material-icons">send</span>聞く
+        </button>
+      </div>
+      <div class="ai-chips">
+        <button class="ai-chip" onclick="setQuery('冒険やファンタジーの本')">冒険・ファンタジー</button>
+        <button class="ai-chip" onclick="setQuery('料理やグルメの本')">料理・グルメ</button>
+        <button class="ai-chip" onclick="setQuery('科学や理科の本')">科学・理科</button>
+        <button class="ai-chip" onclick="setQuery('歴史の本')">歴史</button>
+        <button class="ai-chip" onclick="setQuery('感動できる本')">感動できる本</button>
+        <button class="ai-chip" onclick="setQuery('笑える面白い本')">笑える本</button>
+        <button class="ai-chip" onclick="setQuery('スポーツや体を動かすことに関する本')">スポーツ</button>
+        <button class="ai-chip" onclick="setQuery('動物や生き物の本')">動物・生き物</button>
+      </div>
+      <div class="ai-loading" id="aiLoading">
+        <span class="material-icons">auto_awesome</span>
+        AIが蔵書を確認しています…
+      </div>
+      <div class="ai-result" id="aiResult"></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn" onclick="closeModal('aiModal')">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- 設定モーダル -->
+<div class="overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-hd">
+      <h2><span class="material-icons">settings</span>設定</h2>
+      <button class="btn-icon" onclick="closeModal('settingsModal')"><span class="material-icons">close</span></button>
+    </div>
+    <div class="modal-bd">
+      <div class="fg">
+        <label>GAS ウェブアプリURL</label>
+        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/…/exec">
+      </div>
+      <div class="fg">
+        <label>Gemini APIキー（AIレコメンド用）</label>
+        <input type="password" id="geminiKeyInput" placeholder="AIzaSy...">
+      </div>
+      <div class="smsg" id="smsg"></div>
+    </div>
+    <div class="modal-ft" style="gap:8px;">
+      <button class="btn" onclick="closeModal('settingsModal')">閉じる</button>
+      <button class="btn" style="background:var(--accent);color:white;border-color:var(--accent);" onclick="saveSettings()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ===== State =====
+let gasUrl = localStorage.getItem('user_gasUrl') || '';
+let geminiKey = localStorage.getItem('user_geminiKey') || '';
+let currentSchool = localStorage.getItem('user_school') || '日吉校';
+let books = [];
+let currentCategory = '';
+
+// ===== Init =====
+document.getElementById('gasUrlInput').value = gasUrl;
+document.getElementById('geminiKeyInput').value = geminiKey;
+document.getElementById('schoolSelect').value = currentSchool;
+updateHeroTitle();
+if (gasUrl) loadBooks();
+else openSettings();
+
+// ===== School =====
+function selectSchool(school) {
+  currentSchool = school;
+  localStorage.setItem('user_school', school);
+  updateHeroTitle();
+  document.getElementById('aiSchoolLabel').textContent = school;
+  currentCategory = '';
+  loadBooks();
+}
+
+function updateHeroTitle() {
+  document.getElementById('heroTitle').textContent = currentSchool + 'の本を探す';
+  document.getElementById('aiSchoolLabel').textContent = currentSchool;
+}
+
+// ===== Load books from GAS =====
+function loading(on) {
+  document.getElementById('loadingBar').classList.toggle('active', on);
+}
+
+async function loadBooks() {
+  if (!gasUrl) return;
+  loading(true);
+  try {
+    // form-urlencodedでPOSTしてCORSプリフライトを回避
+    const form = new URLSearchParams();
+    form.append('payload', JSON.stringify({ action: 'getAll', school: currentSchool }));
+    const res = await fetch(gasUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form,
+      redirect: 'follow'
+    });
+    const data = await res.json();
+    if (data.status === 'ok') {
+      books = data.books || [];
+      buildCategoryTabs();
+      renderGrid();
+      document.getElementById('totalCount').textContent = books.length;
+    } else {
+      showToast('データ取得エラー: ' + (data.message || '不明'));
+    }
+  } catch(e) {
+    showToast('通信エラー: ' + e.message);
+  }
+  loading(false);
+}
+
+// ===== Category tabs =====
+function buildCategoryTabs() {
+  const cats = [...new Set(books.map(b => b.category).filter(Boolean))].sort();
+  const tabs = document.getElementById('filterTabs');
+  tabs.innerHTML = '<button class="filter-tab active" onclick="filterCategory(\'\')" data-cat="">すべて</button>' +
+    cats.map(c => `<button class="filter-tab" onclick="filterCategory('${c}')" data-cat="${c}">${c}</button>`).join('');
+}
+
+function filterCategory(cat) {
+  currentCategory = cat;
+  document.querySelectorAll('.filter-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.cat === cat);
+  });
+  renderGrid();
+}
+
+// ===== Grid =====
+function renderGrid() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const list = books.filter(b =>
+    (!q || b.title.toLowerCase().includes(q) || (b.author||'').toLowerCase().includes(q)) &&
+    (!currentCategory || b.category === currentCategory)
+  );
+  document.getElementById('totalCount').textContent = books.length;
+  const grid = document.getElementById('bookGrid');
+  if (!list.length) {
+    grid.innerHTML = '<div class="empty-state"><span class="material-icons">search_off</span><p>該当する本が見つかりませんでした</p></div>';
+    return;
+  }
+  grid.innerHTML = list.map(b => `
+    <div class="book-card" onclick="openDetail('${b.id}')">
+      <div class="cover-wrap">
+        ${b.coverUrl
+          ? `<img src="${b.coverUrl}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+          : ''}
+        <div class="cover-placeholder" style="${b.coverUrl ? 'display:none' : ''}">
+          <span class="material-icons">menu_book</span>
+        </div>
+        <div class="id-badge">No.${b.id}</div>
+      </div>
+      <div class="book-info">
+        <div class="book-title">${b.title || '（タイトル不明）'}</div>
+        <div class="book-author">${b.author || ''}</div>
+        ${b.category ? `<div class="book-category">${b.category}</div>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+// ===== Detail =====
+function openDetail(id) {
+  const b = books.find(x => x.id === id);
+  if (!b) return;
+  document.getElementById('detailBody').innerHTML = `
+    <div class="clearfix">
+      ${b.coverUrl
+        ? `<img src="${b.coverUrl}" class="detail-cover" alt="">`
+        : `<div class="detail-ph"><span class="material-icons">menu_book</span></div>`}
+      <div>
+        <div class="detail-title">${b.title}</div>
+        <div class="detail-line">${b.author || '著者不明'}${b.publisher ? ' · ' + b.publisher : ''}</div>
+        ${b.category ? `<div class="detail-line">${b.category}${b.year ? ' · ' + b.year + '年' : ''}</div>` : ''}
+        <div class="id-chip">No.${b.id}</div>
+      </div>
+    </div>`;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+// ===== AI =====
+function openAIModal() {
+  document.getElementById('aiModal').classList.add('open');
+  document.getElementById('aiResult').style.display = 'none';
+  setTimeout(() => document.getElementById('aiQuery').focus(), 100);
+}
+
+function setQuery(q) {
+  document.getElementById('aiQuery').value = q;
+  askAI();
+}
+
+async function askAI() {
+  const query = document.getElementById('aiQuery').value.trim();
+  if (!query) return;
+  if (!geminiKey) {
+    document.getElementById('aiResult').innerHTML = '<p style="color:#ea4335">設定からGemini APIキーを入力してください。</p>';
+    document.getElementById('aiResult').style.display = 'block';
+    return;
+  }
+  document.getElementById('aiLoading').style.display = 'block';
+  document.getElementById('aiResult').style.display = 'none';
+
+  const bookList = books.map(b => '- ' + b.title + ' / ' + (b.author || '不明') + (b.category ? ' [' + b.category + ']' : '')).join('\n');
+  const prompt = 'あなたは図書館の司書AIです。以下は' + currentSchool + 'の蔵書一覧です。\n\n' + bookList + '\n\n利用者からのリクエスト: 「' + query + '」\n\nこの蔵書の中から3〜5冊おすすめしてください。蔵書にない本はおすすめしないでください。各本について、タイトルとおすすめ理由を簡潔に教えてください。';
+
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + geminiKey, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const text = data.candidates[0].content.parts[0].text;
+    const html = text
+      .split('\n')
+      .map(line => {
+        line = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        line = line.replace(/^#{1,3}\s/, '<strong>');
+        line = line.replace(/^[-*]\s/, '<span style="color:#764ba2">&#9679;</span> ');
+        return line;
+      })
+      .join('<br>');
+    document.getElementById('aiResult').innerHTML = html;
+    document.getElementById('aiResult').style.display = 'block';
+  } catch(e) {
+    document.getElementById('aiResult').innerHTML = '<p style="color:#ea4335">エラー: ' + e.message + '</p>';
+    document.getElementById('aiResult').style.display = 'block';
+  }
+  document.getElementById('aiLoading').style.display = 'none';
+}
+
+// ===== Settings =====
+function openSettings() {
+  document.getElementById('gasUrlInput').value = gasUrl;
+  document.getElementById('geminiKeyInput').value = geminiKey;
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+function saveSettings() {
+  gasUrl = document.getElementById('gasUrlInput').value.trim();
+  geminiKey = document.getElementById('geminiKeyInput').value.trim();
+  localStorage.setItem('user_gasUrl', gasUrl);
+  localStorage.setItem('user_geminiKey', geminiKey);
+  const msg = document.getElementById('smsg');
+  msg.textContent = '保存しました';
+  msg.className = 'smsg ok';
+  setTimeout(() => { msg.className = 'smsg'; closeModal('settingsModal'); loadBooks(); }, 1000);
+}
+
+// ===== Utils =====
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
